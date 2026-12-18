@@ -4,27 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Hybrid Athletics</title>
-<meta name="description" content="A training log for people who do more than one kind of training. Fatigue is shared across calisthenics, gym and sport.">
-<meta name="theme-color" content="#E3D3AC" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#17120D" media="(prefers-color-scheme: dark)">
+<meta name="description" content="A training log for people who do more than one kind of training, with a pet that grows as you train.">
+<meta name="theme-color" content="#F3F6F8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0B1620" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Hybrid Athletics">
-<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Hybrid">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
-<link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<div id="app"></div>
+<div id="root"></div>
 <noscript>Hybrid Athletics needs JavaScript turned on.</noscript>
-<script src="config.js"></script>
-<script src="sync.js"></script>
-<script src="app.js"></script>
-<script>
-if ("serviceWorker" in navigator && location.protocol === "https:") {
-  window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
-}
-</script>
+<script type="module" src="/src/main.tsx"></script>
 </body>
 </html>

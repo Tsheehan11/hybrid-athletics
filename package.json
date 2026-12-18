@@ -1,13 +1,39 @@
 {
   "name": "hybrid-athletics",
   "private": true,
-  "description": "Training log for calisthenics, gym and sport, with shared fatigue.",
+  "version": "2.0.0",
+  "description": "Multi-sport training tracker with a pet that grows as you train. Fatigue is shared across calisthenics, gym and sport.",
+  "type": "module",
   "scripts": {
-    "test": "node tests/smoke.js",
-    "replay": "node tests/replay.js",
-    "start": "python3 -m http.server 8080"
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc -b",
+    "library": "node scripts/build-library.mjs"
+  },
+  "dependencies": {
+    "@dnd-kit/core": "^6.3.1",
+    "@dnd-kit/sortable": "^10.0.0",
+    "@dnd-kit/utilities": "^3.2.2",
+    "@fontsource-variable/inter": "^5.3.2",
+    "@supabase/supabase-js": "^2.120.1",
+    "dexie": "^4.4.7",
+    "dexie-react-hooks": "^4.4.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "jsdom": "^24.1.3"
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "fake-indexeddb": "^6.2.9",
+    "jsdom": "^31.3.0",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.4",
+    "vite-plugin-pwa": "^1.3.0",
+    "vitest": "^5.1.2"
   }
 }
