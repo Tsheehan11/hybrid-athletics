@@ -10,6 +10,7 @@ Drop your own pixel art here to replace the placeholder. One PNG per evolution s
 | `stage-4.png` | Adult | level 12 |
 | `stage-5.png` | Elder | level 20 |
 
-Any stage without a file shows `placeholder.png`. Draw on a square canvas (24×24 works well; any multiple is fine)
-with a transparent background. The app scales sprites up with crisp pixels, so don't upscale them yourself.
+Any stage without a file shows `placeholder.png`. Draw on a 24×24 canvas
+with a transparent background. Keep it exactly 24×24: the app draws sprites at 24, 72 or 168 px, so any other size
+ends up on an uneven scale. Guides and palettes are in `design/sprites/`. The app scales sprites up with crisp pixels, so don't upscale them yourself.
 Stage thresholds live in `src/engine/pet.ts` (`STAGES`).
