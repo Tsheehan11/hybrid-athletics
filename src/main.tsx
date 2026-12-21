@@ -7,7 +7,15 @@ import { importLocalV1 } from "./legacy/local";
 import { startSync } from "./sync/sync";
 import { registerSW } from "virtual:pwa-register";
 
+/** Ask the browser not to clear this site's IndexedDB under storage pressure (Safari otherwise may after weeks unused). */
+function keepStorage() {
+  const s = navigator.storage;
+  if (!s?.persist) return;
+  void (s.persisted ? s.persisted() : Promise.resolve(false)).then((yes) => (yes ? true : s.persist())).catch(() => {});
+}
+
 async function boot() {
+  keepStorage();
   // bring over logs the old version of the app left on this device (same site, same browser)
   try { await importLocalV1(); } catch (e) { console.warn("Old data import skipped:", e); }
   createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);

@@ -8,6 +8,7 @@ import { fmtSet, lastTime, restSec } from "../../engine/progression";
 import { totalXP, XP } from "../../engine/pet";
 import { go, href } from "../router";
 import type { Effort, SessionEntry, SetRow } from "../../types";
+import { beep, primeAudio } from "../sound";
 
 const clock = (ms: number) => { const s = Math.max(0, Math.floor(ms / 1000)); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60; return (h ? `${h}:${String(m).padStart(2, "0")}` : String(m)) + ":" + String(r).padStart(2, "0"); };
 
@@ -27,12 +28,7 @@ export function LiveWorkout({ id }: { id: string }) {
   useEffect(() => {
     if (restEnd && now >= restEnd && !beeped.current) {
       beeped.current = true;
-      try { navigator.vibrate?.([120, 60, 120]); } catch { /* not supported */ }
-      try {
-        const A = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-        const ctx = new A(), o = ctx.createOscillator(), g = ctx.createGain();
-        o.frequency.value = 880; g.gain.value = 0.08; o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 0.25);
-      } catch { /* no audio */ }
+      beep("rest");
       setTimeout(() => setRestEnd(null), 1200);
     }
   }, [now, restEnd]);
@@ -45,6 +41,7 @@ export function LiveWorkout({ id }: { id: string }) {
   const startRest = (entry: SessionEntry) => {
     const sec = entry.rest ? restSec(entry.rest) : d.settings.restSeconds;
     if (!sec) return;
+    primeAudio(); // runs inside the tick tap, so the beep is allowed when the rest ends
     beeped.current = false;
     setRestLen(sec);
     setRestEnd(Date.now() + sec * 1000);
