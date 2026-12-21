@@ -159,6 +159,7 @@ export interface Settings {
   background: string;
   restSeconds: number;
   dailyExtras: string[]; // custom daily quests
+  dailyStretches?: string[]; // daily stretches after swaps; empty or missing = suggested from the profile
 }
 
 /** single row holding profile, settings and pet cosmetics */

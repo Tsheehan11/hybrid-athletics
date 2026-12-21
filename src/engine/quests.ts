@@ -1,20 +1,60 @@
-import type { Profile, Routine } from "../types";
+import type { Profile } from "../types";
 import { SPORTS } from "../data/library";
-import type { SportCall } from "./suggest";
 
-/* Daily quests replace the old checklist. A short fixed list so finishing it is doable every day. */
-export interface Quest { id: string; name: string; detail: string; auto?: "workout" | "sport" }
+/* Daily quests are a few simple stretches, picked from the profile the way v1's daily essentials were.
+   Any of them can be swapped for another stretch from STRETCHES; the chosen list is kept in settings.
+   Workouts and sport sessions already earn XP on their own, so they are not quests. */
+export interface Quest { id: string; name: string; detail: string; stretch?: boolean }
 
-export function questsFor(P: Profile | null, today: { pick: Routine | null; sports: SportCall[] }, extras: string[]): Quest[] {
-  const q: Quest[] = [];
-  const st = today.pick?.stretches?.slice(0, 2).map((s) => s.name.toLowerCase()).join(", ");
-  q.push({ id: "stretch", name: "Stretch 10 min", detail: st ? `Try ${st}` : "Hips, shoulders and wrists" });
-  q.push({ id: "workout", name: "Finish a workout", detail: today.pick ? `${today.pick.name} is up today` : "Any workout counts", auto: "workout" });
-  const good = today.sports.find((s) => s.verdict !== "no");
-  if (good) q.push({ id: "sport", name: `Log ${SPORTS[good.id].name.split(" /")[0].toLowerCase()}`, detail: good.reason, auto: "sport" });
-  else if (P?.sports.length) q.push({ id: "sport", name: "Log a sport session", detail: "Or take the rest day", auto: "sport" });
-  if (P?.sports.some((s) => s.id === "climb")) q.push({ id: "hang", name: "30 s dead hang", detail: "Easy grip work, not max effort" });
-  else q.push({ id: "walk", name: "Walk 20 min", detail: "Easy movement counts" });
+export const STRETCHES: { name: string; detail: string }[] = [
+  { name: "Wrist circles", detail: "30 s" },
+  { name: "Deep squat", detail: "60 s" },
+  { name: "Calf stretch", detail: "30 s a side" },
+  { name: "Hip flexor", detail: "45 s a side" },
+  { name: "Hamstring stretch", detail: "45 s a side" },
+  { name: "Couch stretch", detail: "45 s a side" },
+  { name: "Shoulder stretch", detail: "45 s a side" },
+  { name: "Lat stretch", detail: "45 s a side" },
+  { name: "Chest/shoulder stretch", detail: "30 s a side" },
+  { name: "Child's pose", detail: "60 s" },
+  { name: "Thread the needle", detail: "5 a side" },
+  { name: "90/90 hip hold", detail: "45 s a side" },
+  { name: "World's greatest stretch", detail: "3 a side" },
+  { name: "Pancake", detail: "2 × 45 s" },
+];
+
+const byName = new Map(STRETCHES.map((s) => [s.name, s]));
+const stretchId = (name: string) => `st-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+
+/** the stretches suggested for this profile, before any swaps */
+export function defaultStretches(P: Profile | null): string[] {
+  const sports = P?.sports || [];
+  const goals = P?.goals || [];
+  const home = !P || P.where !== "gym";
+  const climb = sports.some((s) => s.id === "climb");
+  const legsy = sports.some((s) => (SPORTS[s.id]?.load.legs || 0) >= 1.5);
+  const out: string[] = [];
+  if (home || climb || goals.includes("skills")) out.push("Wrist circles");
+  out.push("Deep squat");
+  if (legsy) out.push("Calf stretch");
+  out.push(climb ? "Shoulder stretch" : "Hip flexor");
+  if (goals.includes("mobility")) out.push("World's greatest stretch", "Pancake");
+  return out;
+}
+
+/** today's stretch names: the saved list if there is one, otherwise the profile's suggestions */
+export function stretchNames(P: Profile | null, chosen?: string[]): string[] {
+  const saved = (chosen || []).filter((n) => byName.has(n));
+  return saved.length ? [...new Set(saved)] : defaultStretches(P);
+}
+
+/** stretches that could replace one on the list (anything not already on it) */
+export function swapOptions(current: string[]) {
+  return STRETCHES.filter((s) => !current.includes(s.name));
+}
+
+export function questsFor(P: Profile | null, extras: string[], chosen?: string[]): Quest[] {
+  const q: Quest[] = stretchNames(P, chosen).map((n) => ({ id: stretchId(n), name: n, detail: byName.get(n)!.detail, stretch: true }));
   extras.forEach((name, i) => q.push({ id: `x${i}-${name.slice(0, 12)}`, name, detail: "Your own daily" }));
   return q;
 }

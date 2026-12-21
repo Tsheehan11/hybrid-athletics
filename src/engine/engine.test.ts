@@ -5,6 +5,7 @@ import { buildRoutines, resolveItems, DEFAULT_PROFILE } from "./setup";
 import { adjustedTarget, restSec, estimateMinutes } from "./progression";
 import { levelOf, streak, totalXP, mood, energy } from "./pet";
 import { addDays } from "./dates";
+import { questsFor, swapOptions, STRETCHES } from "./quests";
 import { template, libExercise } from "../data/library";
 import type { Profile, Session, SetRow, SportSession } from "../types";
 
@@ -101,3 +102,29 @@ describe("pet", () => {
   });
 });
 
+
+describe("daily quests", () => {
+  it("are simple stretches only, with no workout, dead hang or cat-cow", () => {
+    const names = questsFor(climber, []).map((q) => q.name);
+    expect(names).toEqual(["Wrist circles", "Deep squat", "Shoulder stretch"]);
+  });
+  it("add a calf stretch for leg sports and drop wrist circles for gym-only", () => {
+    const runner: Profile = { ...DEFAULT_PROFILE, where: "gym", sports: [{ id: "run", focus: "around", lvl: 1, per: 2, days: [] }] };
+    expect(questsFor(runner, []).map((q) => q.name)).toEqual(["Deep squat", "Calf stretch", "Hip flexor"]);
+  });
+  it("add two longer stretches for the mobility goal and keep custom dailies", () => {
+    const q = questsFor({ ...climber, goals: ["mobility"] }, ["Floss"]);
+    expect(q.map((x) => x.name)).toEqual(["Wrist circles", "Deep squat", "Shoulder stretch", "World's greatest stretch", "Pancake", "Floss"]);
+    expect(new Set(q.map((x) => x.id)).size).toBe(q.length);
+    expect(q.filter((x) => x.stretch).length).toBe(5);
+  });
+  it("use the swapped list when one is saved, ignoring unknown names", () => {
+    expect(questsFor(climber, [], ["Pancake", "Not a stretch", "Lat stretch"]).map((q) => q.name)).toEqual(["Pancake", "Lat stretch"]);
+    expect(questsFor(climber, [], []).map((q) => q.name)).toEqual(["Wrist circles", "Deep squat", "Shoulder stretch"]);
+  });
+  it("offer every stretch not already on the list as a swap", () => {
+    const opts = swapOptions(["Wrist circles", "Deep squat"]).map((s) => s.name);
+    expect(opts).not.toContain("Deep squat");
+    expect(opts.length).toBe(STRETCHES.length - 2);
+  });
+});
