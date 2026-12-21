@@ -1,16 +1,16 @@
 import { useMemo, useState } from "react";
 import { useData } from "../data";
 import { Meter, PetTank, Seg, Sheet } from "../parts";
-import { Check, Gear, Play } from "../icons";
+import { Check, Gear, Play, Swap } from "../icons";
 import { startRoutine } from "../actions";
 import { LogSport } from "./LogSport";
 import { href } from "../router";
 import { fmtLong } from "../../engine/dates";
 import { suggest } from "../../engine/suggest";
-import { questsFor } from "../../engine/quests";
+import { questsFor, stretchNames, swapOptions } from "../../engine/quests";
 import { energy, levelOf, mood, stageOf, streak, totalXP, xpForLevel } from "../../engine/pet";
 import { estimateMinutes } from "../../engine/progression";
-import { toggleQuest } from "../../db/repo";
+import { saveSettings, toggleQuest } from "../../db/repo";
 import { SPORTS } from "../../data/library";
 import { DEFAULT_PROFILE } from "../../engine/setup";
 import type { Routine, SportId } from "../../types";
@@ -22,6 +22,7 @@ export function Today() {
   const [where, setWhere] = useState<"home" | "gym">(P.where === "gym" ? "gym" : "home");
   const [swapping, setSwapping] = useState(false);
   const [logging, setLogging] = useState<SportId | null>(null);
+  const [swapStretch, setSwapStretch] = useState<string | null>(null);
 
   const xp = totalXP(d.history, d.days);
   const lv = levelOf(xp), stage = stageOf(lv);
@@ -33,7 +34,8 @@ export function Today() {
   const est = pick ? estimateMinutes(pick.routine.items.map((item) => ({ item, ex: d.exMap.get(item.exerciseId)! })).filter((x) => x.ex), pick.routine.gym) : 0;
   const day = d.days.find((x) => x.id === d.today);
   const doneToday = d.history.sessionsOn(d.today).filter((s) => !!s.endedAt);
-  const quests = questsFor(d.profile, d.settings.dailyExtras);
+  const stretches = stretchNames(d.profile, d.settings.dailyStretches);
+  const quests = questsFor(d.profile, d.settings.dailyExtras, d.settings.dailyStretches);
   const isDone = (q: (typeof quests)[number]) => !!day?.quests[q.id];
   const doneCount = quests.filter(isDone).length;
 
@@ -123,15 +125,18 @@ export function Today() {
           {quests.map((q) => {
             const on = isDone(q);
             return (
-              <button key={q.id} className={`quest${on ? " done" : ""}`} aria-pressed={on}
-                onClick={() => void toggleQuest(d.today, q.id)}>
-                <span className="check">{on && <span className="pop" style={{ display: "flex" }}><Check size={15} /></span>}</span>
-                <span className="grow stack" style={{ gap: 1 }}>
-                  <span className="name" style={{ fontWeight: 500 }}>{q.name}</span>
-                  <span className="tiny muted">{q.detail}</span>
-                </span>
-                {on && <span className="xp-float pop">+10</span>}
-              </button>
+              <div key={q.id} className={`quest-row${on ? " done" : ""}`}>
+                <button className={`quest${on ? " done" : ""}`} aria-pressed={on}
+                  onClick={() => void toggleQuest(d.today, q.id)}>
+                  <span className="check">{on && <span className="pop" style={{ display: "flex" }}><Check size={15} /></span>}</span>
+                  <span className="grow stack" style={{ gap: 1 }}>
+                    <span className="name" style={{ fontWeight: 500 }}>{q.name}</span>
+                    <span className="tiny muted">{q.detail}</span>
+                  </span>
+                  {on && <span className="xp-float pop">+10</span>}
+                </button>
+                {q.stretch && <button className="icon-btn bare" aria-label={`Swap ${q.name}`} onClick={() => setSwapStretch(q.name)}><Swap size={18} /></button>}
+              </div>
             );
           })}
         </div>
@@ -140,6 +145,9 @@ export function Today() {
       {swapping && <SwapSheet ranked={[...(where === "gym" ? d.routines.filter((r) => r.gym) : d.routines.filter((r) => !r.gym)), ...d.routines.filter((r) => (where === "gym" ? !r.gym : r.gym))]}
         order={sug.ranked} onClose={() => setSwapping(false)} onPick={(r) => void startRoutine(d, r, pick?.routine.id)} />}
       {logging && <LogSport sport={logging} onClose={() => setLogging(null)} />}
+      {swapStretch && <StretchSheet current={stretches} replacing={swapStretch} custom={!!d.settings.dailyStretches?.length} onClose={() => setSwapStretch(null)}
+        onPick={(name) => void saveSettings({ dailyStretches: stretches.map((n) => (n === swapStretch ? name : n)) })}
+        onReset={() => void saveSettings({ dailyStretches: [] })} />}
     </div>
   );
 }
@@ -158,6 +166,22 @@ function SwapSheet({ ranked, order, onPick, onClose }: { ranked: Routine[]; orde
         ))}
       </div>
       <button className="btn block" onClick={async () => { onClose(); location.hash = "#/workouts"; }}>Edit routines</button>
+    </Sheet>
+  );
+}
+
+function StretchSheet({ current, replacing, custom, onPick, onReset, onClose }: { current: string[]; replacing: string; custom: boolean; onPick: (name: string) => void; onReset: () => void; onClose: () => void }) {
+  return (
+    <Sheet title={`Swap ${replacing.toLowerCase()}`} onClose={onClose}>
+      <div className="card flush">
+        {swapOptions(current).map((s) => (
+          <button key={s.name} className="list-row" onClick={() => { onPick(s.name); onClose(); }}>
+            <span className="grow stack" style={{ gap: 2 }}><span className="bold">{s.name}</span><span className="tiny muted">{s.detail}</span></span>
+            <Swap size={18} />
+          </button>
+        ))}
+      </div>
+      {custom && <button className="btn block" onClick={() => { onReset(); onClose(); }}>Back to the suggested stretches</button>}
     </Sheet>
   );
 }

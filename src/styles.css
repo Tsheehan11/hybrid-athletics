@@ -124,6 +124,10 @@ label.field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; 
 .quest { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; text-align: left; background: var(--card); border: 0; border-top: 1px solid var(--line2); padding: 8px 14px; }
 .quest:first-child { border-top: 0; }
 .quest.done { background: var(--success-soft); }
+.quest-row { display: flex; align-items: center; background: var(--card); border-top: 1px solid var(--line2); padding-right: 6px; }
+.quest-row:first-child { border-top: 0; }
+.quest-row .quest { border-top: 0; background: transparent; }
+.quest-row.done { background: var(--success-soft); }
 .quest.done .name { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--faint); }
 .check { width: 24px; height: 24px; flex: none; border-radius: 7px; border: 1.5px solid var(--ring); display: flex; align-items: center; justify-content: center; background: var(--card); color: var(--on-success); }
 .done .check, .check.on { background: var(--success); border-color: var(--success); }
