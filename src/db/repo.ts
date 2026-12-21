@@ -1,9 +1,10 @@
-import type { CustomExercise, DayRow, Effort, Exercise, MetaRow, Profile, Routine, RoutineItem, Session, SessionEntry, SetRow, Settings, SportSession } from "../types";
+import type { CustomExercise, DayRow, Effort, Exercise, MetaRow, Profile, Routine, RoutineItem, Session, SessionEntry, SetRow, Settings, SportSession, SuggestionLog } from "../types";
 import { db, now, touch, uid, type SyncedTable, table } from "./db";
 import { DEFAULT_SETTINGS } from "./defaults";
 import { libExercise, LIBRARY } from "../data/library";
 import type { Imported } from "../legacy/importV1";
 import { buildRoutines } from "../engine/setup";
+import { outcome } from "../engine/suggestLog";
 
 /* Every write goes through here so rows are stamped (updatedAt, dirty) and the sync can find them. */
 
@@ -94,8 +95,29 @@ export async function startSession(opts: { date: string; routine?: Routine; sugg
     startedAt: now(), entries, ...(r ? { routineId: r.id } : {}), ...(opts.suggested ? { suggested: opts.suggested } : {}),
   };
   await db.transaction("rw", db.sessions, db.sets, async () => { await put("sessions", [s]); await put("sets", sets); });
+  await logStarted(opts.date, id, r?.id);
   return id;
 }
+
+/* ---------- suggestion log (device only, not synced) ---------- */
+/** keeps the first suggestion shown each day; later views the same day change nothing */
+export async function logSuggestion(entry: SuggestionLog) {
+  try {
+    await db.transaction("rw", db.suggestion_log, async () => {
+      if (!(await db.suggestion_log.get(entry.date))) await db.suggestion_log.add(entry);
+    });
+  } catch (e) { console.warn("Suggestion log skipped:", e); }
+}
+/** records the first workout started on a day that has a logged suggestion */
+async function logStarted(date: string, sessionId: string, routineId?: string) {
+  try {
+    await db.transaction("rw", db.suggestion_log, async () => {
+      const log = await db.suggestion_log.get(date);
+      if (log && !log.started) await db.suggestion_log.put({ ...log, started: outcome(log, sessionId, routineId, now()) });
+    });
+  } catch (e) { console.warn("Suggestion log skipped:", e); }
+}
+export const suggestionLog = () => db.suggestion_log.orderBy("date").toArray();
 export async function saveSession(s: Session) { await put("sessions", [s]); }
 export async function addEntries(sessionId: string, exs: Exercise[]) {
   const s = await db.sessions.get(sessionId);
@@ -198,6 +220,6 @@ export async function importBackupV2(b: Record<string, unknown>) {
 }
 
 export async function wipeLocal() {
-  await Promise.all([db.routines, db.exercises, db.sessions, db.sets, db.sport_sessions, db.days, db.meta, db.kv].map((t) => t.clear()));
+  await Promise.all([db.routines, db.exercises, db.sessions, db.sets, db.sport_sessions, db.days, db.meta, db.kv, db.suggestion_log].map((t) => t.clear()));
   ping();
 }

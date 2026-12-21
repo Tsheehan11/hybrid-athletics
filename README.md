@@ -131,6 +131,8 @@ with `gymMul = 1.5` for gym routines.
 
 **Progression.** Hitting the top of the range on every set in 2 sessions running (3 when a harder version exists) raises the range by about 15%. An average below the bottom twice running lowers it. Hitting the top twice suggests the harder version.
 
+**Suggestion log.** The first time Today opens each day, the app saves that day's suggestion to a device-only table, `suggestion_log` (Dexie version 2): the home and gym picks with their scores, every home routine's score in order, tired and behind, and each sport's verdict. The first workout started that day is added as the outcome: the home pick, the gym pick, another routine, or an empty workout. It is never synced and not in backups, and "Delete data on this device" in Settings clears it. The code is `engine/suggestLog.ts` and `logSuggestion` in `db/repo.ts`.
+
 **Safety rules are hard-coded and never learned:**
 - No max hangs under a year of climbing. Gym days get a bodyweight edge hang instead, and home days get feet-on hangs if there's a hangboard.
 - No climbing the day after a climb, unless you've climbed 1–3+ years, and then only easy.
@@ -194,7 +196,7 @@ The AI workout helper is gone for now, rather than a button that only half-worke
 
 Next:
 - [ ] Recovery multipliers and pace learning back on, behind the same `History` interface
-- [ ] Log every suggestion (context, candidates, scores, outcome) so changes to the engine can be measured
+- [x] Log every suggestion (context, candidates, scores, outcome) so changes to the engine can be measured (device only for now; see below)
 - [ ] Server-side AI adjust (Claude API behind a Supabase function), if it earns its place
 - [ ] Sprite sheets with idle, happy and tired frames per stage
 - [ ] Split the library's guides out of the main bundle (load on demand)
