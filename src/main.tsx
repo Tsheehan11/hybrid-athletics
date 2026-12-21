@@ -12,6 +12,16 @@ async function boot() {
   try { await importLocalV1(); } catch (e) { console.warn("Old data import skipped:", e); }
   createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);
   startSync();
-  registerSW({ immediate: true });
+  // A home-screen app can stay open for days, so look for a new deploy whenever it comes back to the front
+  // and once an hour. autoUpdate then swaps in the new version and reloads.
+  registerSW({
+    immediate: true,
+    onRegisteredSW(_url, reg) {
+      if (!reg) return;
+      const check = () => { if (navigator.onLine) void reg.update().catch(() => {}); };
+      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") check(); });
+      setInterval(check, 60 * 60 * 1000);
+    },
+  });
 }
 void boot();
