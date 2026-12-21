@@ -75,7 +75,7 @@ Every row carries `id`, `updatedAt` (ms) and `deleted` (soft delete). Local rows
 
 **Sync** runs on open, after changes (2.5 s debounce), when the app comes back to the foreground and when the connection returns:
 
-1. push every dirty row (upsert by `user_id, id`), and clear the flag only if the row wasn't changed again meanwhile;
+1. push every dirty row (upsert by `user_id, id`), and clear the flag only if the row wasn't changed again meanwhile. Optional fields a row doesn't have take the column's default, and fractional reps, seconds or session minutes are rounded to fit their whole-number columns;
 2. pull rows with `updated_at` newer than the last pull, per table;
 3. on conflict, the copy with the later `updatedAt` wins, per row.
 

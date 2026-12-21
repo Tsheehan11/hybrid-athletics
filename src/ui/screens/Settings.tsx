@@ -5,7 +5,7 @@ import { Back } from "../icons";
 import { back, href } from "../router";
 import { applyImport, exportBackup, importBackupV2, saveSettings, wipeLocal, BACKUP_APP } from "../../db/repo";
 import { importV1, readV1 } from "../../legacy/importV1";
-import { signIn, signOut, signUp, supabase, syncEvents, syncNow, syncState, type SyncState } from "../../sync/sync";
+import { signIn, signOut, signUp, supabase, syncEvents, syncNow, syncState, tablesMissing, type SyncState } from "../../sync/sync";
 import type { Settings as S } from "../../types";
 
 function useSync(): SyncState {
@@ -83,7 +83,7 @@ function Account({ sync }: { sync: SyncState }) {
         <div className="card stack">
           <span className="small">Signed in as <b>{sync.user.email}</b></span>
           <span className="small muted" role="status">{status}</span>
-          {sync.status === "error" && /relation|does not exist|schema cache/i.test(sync.message || "") && (
+          {sync.status === "error" && tablesMissing(sync.message) && (
             <span className="small">The new tables aren't on the server yet. Run <code>supabase/schema-v2.sql</code> in the Supabase SQL editor once, then sync again.</span>
           )}
           <div className="row"><button className="btn grow" onClick={() => void syncNow()}>Sync now</button><button className="btn ghost" onClick={() => void signOut()}>Sign out</button></div>

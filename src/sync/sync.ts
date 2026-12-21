@@ -22,6 +22,8 @@ export const syncState = () => state;
 /* ---------- column mapping (camelCase in the app, snake_case in Postgres) ---------- */
 const snake = (k: string) => (k === "where" ? "where_at" : k.replace(/[A-Z]/g, (c) => "_" + c.toLowerCase()));
 const camel = (k: string) => (k === "where_at" ? "where" : k.replace(/_([a-z])/g, (_, c) => c.toUpperCase()));
+/** whole-number columns in Postgres: a value like 8.5 would make the server refuse the whole batch */
+const INTEGER: Partial<Record<SyncedTable, string[]>> = { sets: ["reps", "seconds"], sessions: ["minutes"] };
 export function toServer(r: Row, userId: string): Record<string, unknown> {
   const o: Record<string, unknown> = { user_id: userId };
   for (const [k, v] of Object.entries(r)) if (k !== "dirty" && v !== undefined) o[snake(k)] = v;
@@ -52,12 +54,19 @@ export async function signUp(email: string, password: string) {
 export async function signOut() { await supabase?.auth.signOut(); set({ status: "signed-out", user: null }); }
 
 /* ---------- push / pull ---------- */
-async function push(c: SupabaseClient, uidv: string) {
+export async function push(c: Pick<SupabaseClient, "from">, uidv: string) {
   for (const name of SYNCED) {
     const rows = await table(name).where("dirty").equals(1).toArray();
     for (let i = 0; i < rows.length; i += 400) {
       const chunk = rows.slice(i, i + 400);
-      const { error } = await c.from(name).upsert(chunk.map((r) => toServer(r, uidv)), { onConflict: "user_id,id" });
+      const body = chunk.map((r) => {
+        const o = toServer(r, uidv);
+        for (const k of INTEGER[name] || []) if (typeof o[k] === "number") o[k] = Math.round(o[k]);
+        return o;
+      });
+      // Rows in a batch don't all have the same optional fields (archived, deleted, sport…). Without
+      // defaultToNull: false the gaps are sent as null, which the not-null columns refuse.
+      const { error } = await c.from(name).upsert(body, { onConflict: "user_id,id", defaultToNull: false });
       if (error) throw error;
       // only clear the flag if the row wasn't changed again while we were uploading
       await db.transaction("rw", table(name), async () => {
@@ -66,7 +75,7 @@ async function push(c: SupabaseClient, uidv: string) {
     }
   }
 }
-async function pull(c: SupabaseClient, uidv: string) {
+export async function pull(c: Pick<SupabaseClient, "from">, uidv: string) {
   let any = false;
   for (const name of SYNCED) {
     let cursor = await kvGet<number>(`cursor:${uidv}:${name}`, 0);
@@ -97,6 +106,9 @@ async function importOldDocs(c: SupabaseClient, uidv: string) {
   if (v1) await applyImport(importV1(v1));
   await kvSet(`docsImported:${uidv}`, true);
 }
+
+/** the server has no v2 tables yet (as opposed to refusing a row, which also mentions a "relation") */
+export const tablesMissing = (message = "") => /relation .* does not exist|could not find the table/i.test(message);
 
 let running: Promise<void> | null = null;
 export function syncNow(): Promise<void> {
