@@ -45,7 +45,7 @@ It started as *Cali & Climb Log*, a single-file calisthenics + climbing log. Ver
 | Drag to reorder | dnd-kit (mouse, touch long-press, keyboard) |
 | Local store | IndexedDB through Dexie. Every change saves here first, so logging never waits on the network |
 | Sync | Supabase Postgres, one table per kind of record, row-level security (`supabase/schema-v2.sql`) |
-| Offline | PWA via vite-plugin-pwa: installs to the home screen and opens offline |
+| Offline | PWA via vite-plugin-pwa: installs to the home screen and opens offline; checks for a new deploy each time it comes to the front and hourly, then reloads into it |
 | Tests | Vitest, with fake-indexeddb for the data layer |
 
 ```
