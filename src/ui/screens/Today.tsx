@@ -33,9 +33,8 @@ export function Today() {
   const est = pick ? estimateMinutes(pick.routine.items.map((item) => ({ item, ex: d.exMap.get(item.exerciseId)! })).filter((x) => x.ex), pick.routine.gym) : 0;
   const day = d.days.find((x) => x.id === d.today);
   const doneToday = d.history.sessionsOn(d.today).filter((s) => !!s.endedAt);
-  const quests = questsFor(d.profile, { pick: pick?.routine || null, sports: sug.sports }, d.settings.dailyExtras);
-  const auto = { workout: d.history.sessionsOn(d.today).some((s) => !!s.endedAt), sport: d.history.sportsOn(d.today).length > 0 };
-  const isDone = (q: (typeof quests)[number]) => (q.auto ? auto[q.auto] || !!day?.quests[q.id] : !!day?.quests[q.id]);
+  const quests = questsFor(d.profile, d.settings.dailyExtras);
+  const isDone = (q: (typeof quests)[number]) => !!day?.quests[q.id];
   const doneCount = quests.filter(isDone).length;
 
   if (d.ready && !d.profile && !d.routines.length) return <Welcome />;
@@ -125,7 +124,7 @@ export function Today() {
             const on = isDone(q);
             return (
               <button key={q.id} className={`quest${on ? " done" : ""}`} aria-pressed={on}
-                onClick={() => { if (q.auto === "sport" && !on) setLogging(sug.sports.find((s) => s.verdict !== "no")?.id || d.profile?.sports[0]?.id || "run"); else if (!(q.auto && auto[q.auto])) void toggleQuest(d.today, q.id); }}>
+                onClick={() => void toggleQuest(d.today, q.id)}>
                 <span className="check">{on && <span className="pop" style={{ display: "flex" }}><Check size={15} /></span>}</span>
                 <span className="grow stack" style={{ gap: 1 }}>
                   <span className="name" style={{ fontWeight: 500 }}>{q.name}</span>

@@ -19,7 +19,7 @@ It started as *Cali & Climb Log*, a single-file calisthenics + climbing log. Ver
 
 ## What it does
 
-**Today.** Your pet (mood, energy, XP), the suggested workout with a reason ("Pull is still tired from yesterday's climb"), a verdict for each sport ("Go", "Easy", "Rest"), and a short list of daily quests. Ticking quests and finishing workouts feeds the pet.
+**Today.** Your pet (mood, energy, XP), the suggested workout with a reason ("Pull is still tired from yesterday's climb"), a verdict for each sport ("Go", "Easy", "Rest"), and a short list of daily quests: a few simple stretches picked from your profile (wrist circles, deep squat and cat-cow, plus a calf stretch for leg sports and two longer stretches for the mobility goal), then any dailies you added yourself. Workouts and sport sessions are not quests because they earn XP on their own. Ticking quests and finishing workouts feeds the pet.
 
 **Workouts.** Routines you can reorder by dragging. Each routine is a list of exercises with sets, rep or time range and rest. Add exercises from a search sheet, swap one for another, remove, or drag to reorder. Edits save as you go.
 

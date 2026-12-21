@@ -5,6 +5,7 @@ import { buildRoutines, resolveItems, DEFAULT_PROFILE } from "./setup";
 import { adjustedTarget, restSec, estimateMinutes } from "./progression";
 import { levelOf, streak, totalXP, mood, energy } from "./pet";
 import { addDays } from "./dates";
+import { questsFor } from "./quests";
 import { template, libExercise } from "../data/library";
 import type { Profile, Session, SetRow, SportSession } from "../types";
 
@@ -101,3 +102,19 @@ describe("pet", () => {
   });
 });
 
+
+describe("daily quests", () => {
+  it("are simple stretches only, with no workout or dead hang", () => {
+    const names = questsFor(climber, []).map((q) => q.name);
+    expect(names).toEqual(["Wrist circles", "Deep squat", "Cat-cow"]);
+  });
+  it("add a calf stretch for leg sports and drop wrist circles for gym-only", () => {
+    const runner: Profile = { ...DEFAULT_PROFILE, where: "gym", sports: [{ id: "run", focus: "around", lvl: 1, per: 2, days: [] }] };
+    expect(questsFor(runner, []).map((q) => q.name)).toEqual(["Deep squat", "Calf stretch", "Cat-cow"]);
+  });
+  it("add two longer stretches for the mobility goal and keep custom dailies", () => {
+    const q = questsFor({ ...climber, goals: ["mobility"] }, ["Floss"]);
+    expect(q.map((x) => x.name)).toEqual(["Wrist circles", "Deep squat", "Cat-cow", "World's greatest stretch", "Pancake", "Floss"]);
+    expect(new Set(q.map((x) => x.id)).size).toBe(q.length);
+  });
+});
