@@ -5,8 +5,8 @@ import { buildRoutines, resolveItems, DEFAULT_PROFILE } from "./setup";
 import { adjustedTarget, restSec, estimateMinutes } from "./progression";
 import { levelOf, streak, totalXP, mood, energy } from "./pet";
 import { addDays } from "./dates";
-import { questsFor, swapOptions, STRETCHES } from "./quests";
-import { template, libExercise } from "../data/library";
+import { questsFor, swapOptions, STRETCHES, parseHold, stretchGuide } from "./quests";
+import { template, libExercise, guide } from "../data/library";
 import type { Profile, Session, SetRow, SportSession } from "../types";
 
 const T = "2026-12-18";
@@ -126,5 +126,24 @@ describe("daily quests", () => {
     const opts = swapOptions(["Wrist circles", "Deep squat"]).map((s) => s.name);
     expect(opts).not.toContain("Deep squat");
     expect(opts.length).toBe(STRETCHES.length - 2);
+  });
+});
+
+describe("daily stretch timers and how-to", () => {
+  it("read holds the way v1's checklist timer did", () => {
+    expect(parseHold("30 s")).toEqual({ secs: 30, rounds: 1, side: false });
+    expect(parseHold("45 s a side")).toEqual({ secs: 45, rounds: 1, side: true });
+    expect(parseHold("2 × 45 s")).toEqual({ secs: 45, rounds: 2, side: false });
+    expect(parseHold("1 min")).toEqual({ secs: 60, rounds: 1, side: false });
+    expect(parseHold("×10")).toBeNull();
+    expect(parseHold("3 a side")).toBeNull();
+  });
+  it("give every stretch on the list a written guide", () => {
+    for (const s of STRETCHES) expect(guide(stretchGuide(s.name)), s.name).not.toBeNull();
+  });
+  it("time the held stretches and not the rep-based ones", () => {
+    const q = questsFor({ ...climber, goals: ["mobility"] }, []);
+    expect(q.find((x) => x.name === "Deep squat")?.hold).toEqual({ secs: 60, rounds: 1, side: false });
+    expect(q.find((x) => x.name === "World's greatest stretch")?.hold).toBeNull();
   });
 });

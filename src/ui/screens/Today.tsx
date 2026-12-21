@@ -1,13 +1,14 @@
 import { useMemo, useState } from "react";
 import { useData } from "../data";
 import { Meter, PetTank, Seg, Sheet } from "../parts";
-import { Check, Gear, Play, Swap } from "../icons";
+import { Check, Gear, Info, Play, Swap, Timer } from "../icons";
 import { startRoutine } from "../actions";
 import { LogSport } from "./LogSport";
+import { StretchInfo, StretchTimer, primeAudio } from "./Stretch";
 import { href } from "../router";
 import { fmtLong } from "../../engine/dates";
 import { suggest } from "../../engine/suggest";
-import { questsFor, stretchNames, swapOptions } from "../../engine/quests";
+import { questsFor, stretchNames, swapOptions, type Quest } from "../../engine/quests";
 import { energy, levelOf, mood, stageOf, streak, totalXP, xpForLevel } from "../../engine/pet";
 import { estimateMinutes } from "../../engine/progression";
 import { saveSettings, toggleQuest } from "../../db/repo";
@@ -23,6 +24,8 @@ export function Today() {
   const [swapping, setSwapping] = useState(false);
   const [logging, setLogging] = useState<SportId | null>(null);
   const [swapStretch, setSwapStretch] = useState<string | null>(null);
+  const [timing, setTiming] = useState<string | null>(null);
+  const [info, setInfo] = useState<Quest | null>(null);
 
   const xp = totalXP(d.history, d.days);
   const lv = levelOf(xp), stage = stageOf(lv);
@@ -124,7 +127,7 @@ export function Today() {
         <div className="card flush">
           {quests.map((q) => {
             const on = isDone(q);
-            return (
+            return [
               <div key={q.id} className={`quest-row${on ? " done" : ""}`}>
                 <button className={`quest${on ? " done" : ""}`} aria-pressed={on}
                   onClick={() => void toggleQuest(d.today, q.id)}>
@@ -135,9 +138,13 @@ export function Today() {
                   </span>
                   {on && <span className="xp-float pop">+10</span>}
                 </button>
+                {q.hold && !on && <button className="icon-btn bare" aria-label={`Time ${q.name}`} aria-pressed={timing === q.id} onClick={() => { primeAudio(); setTiming(timing === q.id ? null : q.id); }}><Timer size={18} /></button>}
+                {q.stretch && <button className="icon-btn bare" aria-label={`How to do ${q.name}`} onClick={() => setInfo(q)}><Info size={18} /></button>}
                 {q.stretch && <button className="icon-btn bare" aria-label={`Swap ${q.name}`} onClick={() => setSwapStretch(q.name)}><Swap size={18} /></button>}
-              </div>
-            );
+              </div>,
+              timing === q.id && q.hold && <StretchTimer key={`${q.id}-timer`} q={q} onStop={() => setTiming(null)}
+                onDone={() => { setTiming(null); if (!isDone(q)) void toggleQuest(d.today, q.id); }} />,
+            ];
           })}
         </div>
       </section>
@@ -145,6 +152,7 @@ export function Today() {
       {swapping && <SwapSheet ranked={[...(where === "gym" ? d.routines.filter((r) => r.gym) : d.routines.filter((r) => !r.gym)), ...d.routines.filter((r) => (where === "gym" ? !r.gym : r.gym))]}
         order={sug.ranked} onClose={() => setSwapping(false)} onPick={(r) => void startRoutine(d, r, pick?.routine.id)} />}
       {logging && <LogSport sport={logging} onClose={() => setLogging(null)} />}
+      {info && <StretchInfo q={info} onClose={() => setInfo(null)} />}
       {swapStretch && <StretchSheet current={stretches} replacing={swapStretch} custom={!!d.settings.dailyStretches?.length} onClose={() => setSwapStretch(null)}
         onPick={(name) => void saveSettings({ dailyStretches: stretches.map((n) => (n === swapStretch ? name : n)) })}
         onReset={() => void saveSettings({ dailyStretches: [] })} />}

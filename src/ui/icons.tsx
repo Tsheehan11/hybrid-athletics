@@ -17,6 +17,7 @@ export const Swap = ({ size }: I) => svg(<path d="M7 7h11l-3-3M17 17H6l3 3" />, 
 export const More = ({ size }: I) => svg(<path d="M5 12h.01M12 12h.01M19 12h.01" />, size);
 export const Trash = ({ size }: I) => svg(<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />, size);
 export const Info = ({ size }: I) => svg(<><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></>, size);
+export const Timer = ({ size }: I) => svg(<><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2 2M10 2h4" /></>, size);
 export const Play = ({ size }: I) => svg(<path d="M7 5l12 7-12 7z" />, size);
 export const Grip = ({ size = 18 }: I) => (
   <svg width={size * 0.8} height={size} viewBox="0 0 16 20" fill="currentColor" aria-hidden="true">
