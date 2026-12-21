@@ -2,26 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { Sheet } from "../parts";
 import { guide } from "../../data/library";
 import type { Quest } from "../../engine/quests";
+import { beep, primeAudio } from "../sound";
 
 /* Daily stretch timer and how-to, ported from v1's checklist (ckStart/ckTick and the info sheet). */
 
-let audio: AudioContext | null = null;
-/** call from the tap that starts a timer, so phones allow the beeps later */
-export function primeAudio() {
-  try {
-    const A = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    audio = audio || new A();
-    void audio.resume?.();
-  } catch { audio = null; }
-}
-function beep(freq: number, at = 0) {
-  try { navigator.vibrate?.(120); } catch { /* not supported */ }
-  if (!audio) return;
-  try {
-    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + at;
-    o.frequency.value = freq; g.gain.value = 0.08; o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + 0.16);
-  } catch { /* no audio */ }
-}
+export { primeAudio };
 
 type Phase = "ready" | "hold" | "gap";
 
@@ -43,10 +28,10 @@ export function StretchTimer({ q, onDone, onStop }: { q: Quest; onDone: () => vo
   }, []);
   useEffect(() => {
     if (finished.current || now < st.end) return;
-    if (st.ph !== "hold") { beep(880); setSt({ ...st, ph: "hold", end: now + hold.secs * 1000 }); return; }
+    if (st.ph !== "hold") { beep("start"); setSt({ ...st, ph: "hold", end: now + hold.secs * 1000 }); return; }
     const k = st.k + 1;
-    if (k >= total) { finished.current = true; beep(990); beep(990, 0.22); onDone(); return; }
-    beep(660);
+    if (k >= total) { finished.current = true; beep("done"); onDone(); return; }
+    beep("next");
     setSt({ k, ph: "gap", end: now + (hold.side && k % 2 === 1 ? 5000 : 10000) });
   }, [now, st, hold, total, onDone]);
 
