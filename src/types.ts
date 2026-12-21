@@ -167,3 +167,24 @@ export interface MetaRow extends Row {
   profile: Profile | null;
   settings: Settings;
 }
+
+/** One row per day on this device: what Today suggested the first time it opened, and the first workout started that
+    day. Kept so engine changes can be measured later. Never synced and not in backups. */
+export interface SuggestionLog {
+  date: string; // YYYY-MM-DD, local; the key
+  at: number; // when the suggestion was first shown
+  home: { routineId: string; score: number } | null;
+  gym: { routineId: string; score: number } | null;
+  ranked: { id: string; score: number }[]; // every home routine, best first
+  tired: boolean;
+  behind: boolean;
+  sports: { id: SportId; verdict: "good" | "easy" | "no" }[];
+  started?: SuggestionOutcome;
+}
+export interface SuggestionOutcome {
+  at: number;
+  sessionId: string;
+  routineId?: string;
+  /** took the home or gym pick, chose another routine, or started an empty workout */
+  took: "home" | "gym" | "other" | "empty";
+}

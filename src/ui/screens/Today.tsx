@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useData } from "../data";
 import { Meter, PetTank, Seg, Sheet } from "../parts";
 import { Check, Gear, Info, Play, Swap, Timer } from "../icons";
@@ -11,7 +11,8 @@ import { suggest } from "../../engine/suggest";
 import { questsFor, stretchNames, swapOptions, type Quest } from "../../engine/quests";
 import { energy, levelOf, mood, stageOf, streak, totalXP, xpForLevel } from "../../engine/pet";
 import { estimateMinutes } from "../../engine/progression";
-import { saveSettings, toggleQuest } from "../../db/repo";
+import { logSuggestion, saveSettings, toggleQuest } from "../../db/repo";
+import { logEntry } from "../../engine/suggestLog";
 import { SPORTS } from "../../data/library";
 import { DEFAULT_PROFILE } from "../../engine/setup";
 import type { Routine, SportId } from "../../types";
@@ -26,6 +27,9 @@ export function Today() {
   const [swapStretch, setSwapStretch] = useState<string | null>(null);
   const [timing, setTiming] = useState<string | null>(null);
   const [info, setInfo] = useState<Quest | null>(null);
+  // the first suggestion shown each day goes in the device-only suggestion log
+  const hasRoutines = d.routines.some((r) => !r.deleted && !r.archived);
+  useEffect(() => { if (d.ready && hasRoutines) void logSuggestion(logEntry(sug, d.today, Date.now())); }, [d.ready, hasRoutines, sug, d.today]);
 
   const xp = totalXP(d.history, d.days);
   const lv = levelOf(xp), stage = stageOf(lv);

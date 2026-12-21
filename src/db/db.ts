@@ -1,5 +1,5 @@
 import Dexie, { type Table } from "dexie";
-import type { CustomExercise, DayRow, MetaRow, Routine, Row, Session, SetRow, SportSession } from "../types";
+import type { CustomExercise, DayRow, MetaRow, Routine, Row, Session, SetRow, SportSession, SuggestionLog } from "../types";
 
 /* Local store (IndexedDB). Every change is saved here first, so logging never waits on the network.
    Synced tables use the same names as the Supabase tables. */
@@ -17,6 +17,8 @@ export class HADB extends Dexie {
   days!: Table<DayRow, string>;
   meta!: Table<MetaRow, string>;
   kv!: Table<KV, string>;
+  /** device only: never synced, never in backups */
+  suggestion_log!: Table<SuggestionLog, string>;
 
   constructor(name = "hybrid-athletics") {
     super(name);
@@ -30,6 +32,7 @@ export class HADB extends Dexie {
       meta: "id, dirty",
       kv: "key",
     });
+    this.version(2).stores({ suggestion_log: "date" });
   }
 }
 

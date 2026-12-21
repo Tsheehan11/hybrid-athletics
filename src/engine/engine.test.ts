@@ -6,6 +6,7 @@ import { adjustedTarget, restSec, estimateMinutes } from "./progression";
 import { levelOf, streak, totalXP, mood, energy } from "./pet";
 import { addDays } from "./dates";
 import { questsFor, swapOptions, STRETCHES, parseHold, stretchGuide } from "./quests";
+import { logEntry, outcome } from "./suggestLog";
 import { template, libExercise, guide } from "../data/library";
 import type { Profile, Session, SetRow, SportSession } from "../types";
 
@@ -145,5 +146,25 @@ describe("daily stretch timers and how-to", () => {
     const q = questsFor({ ...climber, goals: ["mobility"] }, []);
     expect(q.find((x) => x.name === "Deep squat")?.hold).toEqual({ secs: 60, rounds: 1, side: false });
     expect(q.find((x) => x.name === "World's greatest stretch")?.hold).toBeNull();
+  });
+});
+
+describe("suggestion log", () => {
+  const routines = buildRoutines(climber, 1);
+  const h = buildHistory([], [], [sport("c", addDays(T, -1), "climb", { effort: "hard" })]);
+  const s = suggest(h, routines, climber, T);
+  const log = logEntry(s, T, 5);
+  it("keeps the picks, the ranking and the sport verdicts", () => {
+    expect(log.date).toBe(T);
+    expect(log.home?.routineId).toBe(s.home!.routine.id);
+    expect(log.ranked.map((r) => r.id)).toEqual(s.ranked.map((r) => r.id));
+    expect(log.sports).toEqual(s.sports.map((x) => ({ id: x.id, verdict: x.verdict })));
+    expect(JSON.parse(JSON.stringify(log))).toEqual(log); // plain JSON, no routine objects
+  });
+  it("says whether the started workout was the pick, another routine or an empty one", () => {
+    const other = routines.find((r) => r.id !== log.home!.routineId && r.id !== log.gym?.routineId)!;
+    expect(outcome(log, "s1", log.home!.routineId, 9).took).toBe("home");
+    expect(outcome(log, "s1", other.id, 9).took).toBe("other");
+    expect(outcome(log, "s1", undefined, 9)).toEqual({ at: 9, sessionId: "s1", took: "empty" });
   });
 });
